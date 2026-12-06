@@ -1,0 +1,753 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Aventura Matemática: Ecuaciones Mágicas</title>
+    <!-- Tailwind CSS para diseño rápido y responsivo -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Fredoka y Nunito para un estilo infantil y amigable -->
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;600;700&family=Nunito:wght@600;700;800&display=swap" rel="stylesheet">
+    <!-- Tone.js para efectos de sonido divertidos sin archivos externos -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
+    <!-- Canvas Confetti para celebrar los logros -->
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+
+    <style>
+        body {
+            font-family: 'Nunito', sans-serif;
+            background: linear-gradient(135deg, #FF9A9E 0%, #FECFEF 25%, #A1C4FD 60%, #C2E9FB 100%);
+            min-height: 100vh;
+            overflow-x: hidden;
+            user-select: none;
+        }
+
+        h1, h2, h3, .font-playful {
+            font-family: 'Fredoka', sans-serif;
+        }
+
+        /* Animaciones lúdicas */
+        @keyframes float {
+            0%, 100% { transform: translateY(0px) rotate(0deg); }
+            50% { transform: translateY(-10px) rotate(3deg); }
+        }
+
+        @keyframes popIn {
+            0% { transform: scale(0.8); opacity: 0; }
+            70% { transform: scale(1.05); opacity: 1; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            20%, 60% { transform: translateX(-8px); }
+            40%, 80% { transform: translateX(8px); }
+        }
+
+        .animate-float {
+            animation: float 4s ease-in-out infinite;
+        }
+
+        .animate-pop {
+            animation: popIn 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
+        }
+
+        .animate-shake {
+            animation: shake 0.4s ease-in-out;
+        }
+
+        /* Estilo de botones 3D tipo juguete */
+        .btn-3d {
+            transition: all 0.15s ease;
+            box-shadow: 0 6px 0 rgba(0, 0, 0, 0.2);
+        }
+
+        .btn-3d:active {
+            transform: translateY(4px);
+            box-shadow: 0 2px 0 rgba(0, 0, 0, 0.2);
+        }
+
+        /* Decoración de fondo con figuras geométricas */
+        .bg-shape {
+            position: fixed;
+            z-index: -1;
+            opacity: 0.35;
+            pointer-events: none;
+        }
+
+        /* Ocultar flechas del input numérico */
+        input[type=number]::-webkit-inner-spin-button, 
+        input[type=number]::-webkit-outer-spin-button { 
+            -webkit-appearance: none; 
+            margin: 0; 
+        }
+        input[type=number] {
+            -moz-appearance: textfield;
+        }
+    </style>
+</head>
+<body class="flex flex-col items-center justify-center p-4 sm:p-6">
+
+    <!-- Elementos decorativos flotantes en el fondo -->
+    <div class="bg-shape top-10 left-10 text-6xl animate-float" style="animation-delay: 0s;">⭐</div>
+    <div class="bg-shape bottom-16 right-12 text-7xl animate-float" style="animation-delay: 1s;">🚀</div>
+    <div class="bg-shape top-1/3 right-8 text-5xl animate-float" style="animation-delay: 2s;">🎈</div>
+    <div class="bg-shape bottom-10 left-16 text-6xl animate-float" style="animation-delay: 1.5s;">🧩</div>
+
+    <!-- Contenedor Principal de la Aplicación -->
+    <main class="w-full max-w-2xl bg-white/95 backdrop-blur-md rounded-3xl shadow-2xl border-4 border-white overflow-hidden">
+        
+        <!-- Barra Superior de Progreso (Visible solo durante el juego) -->
+        <header id="game-header" class="hidden bg-gradient-to-r from-indigo-500 via-purple-500 to-pink-500 p-4 text-white">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+                <div class="flex items-center gap-2 bg-white/20 px-3 py-1 rounded-full">
+                    <span class="text-xl">🧑‍🚀</span>
+                    <span id="display-player-name" class="font-bold text-sm sm:text-base tracking-wide">Explorador</span>
+                </div>
+                <div class="flex items-center gap-3">
+                    <div class="bg-yellow-400 text-yellow-950 font-extrabold px-3 py-1 rounded-full text-sm sm:text-base shadow">
+                        ⭐ <span id="score-display">0</span> pts
+                    </div>
+                    <button id="toggle-sound-btn" onclick="toggleSound()" class="bg-white/20 hover:bg-white/30 p-2 rounded-full transition" title="Activar/Desactivar sonido">
+                        🔊
+                    </button>
+                </div>
+            </div>
+
+            <!-- Indicador visual de los 5 niveles -->
+            <div class="flex items-center justify-between gap-2">
+                <div class="text-xs sm:text-sm font-bold uppercase tracking-wider">Nivel <span id="current-level-num">1</span> de 5</div>
+                <div class="flex gap-1.5 flex-1 max-w-xs justify-end" id="progress-dots">
+                    <!-- Los puntos de progreso se generan con JS -->
+                </div>
+            </div>
+        </header>
+
+        <!-- PANTALLA 1: BIENVENIDA Y REGISTRO DE NOMBRE -->
+        <section id="welcome-screen" class="p-6 sm:p-10 text-center animate-pop">
+            <div class="inline-block bg-yellow-100 border-2 border-yellow-300 text-yellow-700 font-bold px-4 py-1 rounded-full text-sm mb-4">
+                🎒 3° Grado de Primaria • Matemáticas Divertidas
+            </div>
+            
+            <div class="text-6xl sm:text-7xl mb-4 animate-float">🦁🔢</div>
+            
+            <h1 class="text-3xl sm:text-5xl font-bold text-transparent bg-clip-text bg-gradient-to-r from-purple-600 via-pink-600 to-orange-500 mb-3">
+                ¡Aventura de Ecuaciones!
+            </h1>
+            
+            <p class="text-gray-600 text-base sm:text-lg mb-6 max-w-md mx-auto leading-relaxed">
+                ¡Hola! Soy <strong>Leo el León</strong>. Ayúdame a descubrir el número secreto que se esconde detrás de la letra <span class="inline-block bg-indigo-100 text-indigo-700 font-bold px-2 rounded">X</span> en 5 retos súper divertidos.
+            </p>
+
+            <div class="bg-indigo-50 p-6 rounded-2xl border-2 border-indigo-100 max-w-md mx-auto mb-6">
+                <label for="player-name" class="block text-indigo-900 font-bold text-lg mb-2">
+                    ¿Cómo te llamas, campeón/a? 👇
+                </label>
+                <input 
+                    type="text" 
+                    id="player-name" 
+                    placeholder="Escribe tu nombre aquí..." 
+                    maxlength="20"
+                    class="w-full text-center text-xl font-bold text-indigo-800 bg-white border-3 border-indigo-300 focus:border-pink-500 focus:outline-none rounded-xl py-3 px-4 shadow-inner transition"
+                >
+                <p id="name-error" class="text-rose-500 font-bold text-sm mt-2 hidden">
+                    ⚠️ ¡Por favor escribe tu nombre para empezar la aventura!
+                </p>
+            </div>
+
+            <button 
+                onclick="startGame()" 
+                class="btn-3d bg-gradient-to-r from-emerald-400 to-teal-500 hover:from-emerald-500 hover:to-teal-600 text-white font-playful text-xl sm:text-2xl font-bold py-4 px-10 rounded-2xl cursor-pointer inline-flex items-center gap-3">
+                <span>¡Comenzar a Jugar!</span>
+                <span>🚀</span>
+            </button>
+        </section>
+
+        <!-- PANTALLA 2: ÁREA DE EJERCICIOS (5 NIVELES PROGRESIVOS) -->
+        <section id="quiz-screen" class="hidden p-6 sm:p-8">
+            <!-- Etiqueta de Dificultad -->
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+                <span id="difficulty-badge" class="px-4 py-1.5 rounded-full text-sm font-extrabold tracking-wide shadow-sm">
+                    Nivel 1: Muy Fácil 🌱
+                </span>
+                <span id="attempts-badge" class="text-sm font-bold text-gray-500">
+                    Intentos en este reto: <span id="attempts-count" class="text-indigo-600">0</span>
+                </span>
+            </div>
+
+            <!-- Historia / Contexto lúdico del problema -->
+            <div class="bg-amber-50 border-2 border-amber-200 rounded-2xl p-4 mb-6 flex items-center gap-4">
+                <div id="problem-emoji" class="text-4xl sm:text-5xl bg-white p-3 rounded-2xl shadow-sm shrink-0">🍎</div>
+                <div>
+                    <h2 id="problem-title" class="font-bold text-amber-900 text-lg">Las manzanas mágicas</h2>
+                    <p id="problem-story" class="text-amber-800 text-sm sm:text-base leading-snug">
+                        Si tienes X manzanas y te regalan 3, ahora tienes 8. ¿Cuántas tenías al principio?
+                    </p>
+                </div>
+            </div>
+
+            <!-- Pizarra Visual de la Ecuación -->
+            <div class="bg-gradient-to-b from-slate-800 to-slate-900 rounded-3xl p-6 sm:p-8 text-center shadow-inner border-4 border-amber-600 mb-6 relative">
+                <div class="text-slate-400 text-xs uppercase tracking-widest font-bold mb-2">Encuentra el valor de X</div>
+                
+                <!-- Ecuación Grande -->
+                <div id="equation-display" class="font-playful text-4xl sm:text-6xl font-bold text-white tracking-wider my-2 flex items-center justify-center gap-2 sm:gap-4 flex-wrap">
+                    <!-- Renderizado dinámicamente -->
+                </div>
+
+                <!-- Botón de Pista -->
+                <button 
+                    onclick="toggleHint()" 
+                    class="mt-4 inline-flex items-center gap-1.5 bg-amber-400/20 hover:bg-amber-400/30 text-amber-300 border border-amber-400/40 px-4 py-1.5 rounded-full text-sm font-bold transition cursor-pointer">
+                    <span>💡</span>
+                    <span>¿Necesitas una pista?</span>
+                </button>
+
+                <!-- Caja de Pista desplegable -->
+                <div id="hint-box" class="hidden mt-4 bg-slate-700/90 text-amber-200 p-3 rounded-xl text-sm sm:text-base border border-amber-400/30 animate-pop">
+                    <span id="hint-text">Aquí va la pista</span>
+                </div>
+            </div>
+
+            <!-- Área de Respuesta del Niño -->
+            <div class="flex flex-col sm:flex-row items-center justify-center gap-4 mb-4">
+                <div class="flex items-center gap-3 bg-indigo-50 px-5 py-3 rounded-2xl border-2 border-indigo-200">
+                    <span class="font-playful text-3xl font-bold text-pink-600">X =</span>
+                    <input 
+                        type="number" 
+                        id="answer-input" 
+                        placeholder="?" 
+                        class="w-24 sm:w-28 text-center font-playful text-3xl font-bold text-indigo-900 bg-white border-2 border-indigo-300 focus:border-pink-500 focus:outline-none rounded-xl py-2 shadow-sm"
+                    >
+                </div>
+
+                <button 
+                    id="check-btn"
+                    onclick="checkAnswer()" 
+                    class="btn-3d w-full sm:w-auto bg-gradient-to-r from-blue-500 to-indigo-600 hover:from-blue-600 hover:to-indigo-700 text-white font-playful text-xl font-bold py-4 px-8 rounded-2xl cursor-pointer">
+                    ¡Comprobar! ✨
+                </button>
+            </div>
+
+            <!-- Mensaje de Retroalimentación (Feedback) -->
+            <div id="feedback-box" class="hidden rounded-2xl p-4 text-center font-bold text-base sm:text-lg mb-4 animate-pop">
+                <!-- Mensaje dinámico de acierto o error -->
+            </div>
+
+            <!-- Botón Siguiente Ejercicio (Aparece al acertar) -->
+            <div id="next-btn-container" class="hidden text-center mt-2">
+                <button 
+                    onclick="nextExercise()" 
+                    class="btn-3d bg-gradient-to-r from-emerald-400 to-green-500 hover:from-emerald-500 hover:to-green-600 text-white font-playful text-xl font-bold py-3.5 px-8 rounded-2xl cursor-pointer inline-flex items-center gap-2">
+                    <span id="next-btn-text">Siguiente Reto</span>
+                    <span>➡️</span>
+                </button>
+            </div>
+        </section>
+
+        <!-- PANTALLA 3: RESULTADOS FINALES Y DIPLOMA -->
+        <section id="result-screen" class="hidden p-6 sm:p-10 text-center animate-pop">
+            <div class="text-6xl sm:text-7xl mb-3">🏆🎉</div>
+            
+            <h2 class="text-3xl sm:text-4xl font-bold text-purple-700 mb-2">
+                ¡Misión Cumplida, <span id="final-player-name" class="text-pink-600">Campeón</span>!
+            </h2>
+            
+            <p class="text-gray-600 text-base sm:text-lg mb-6">
+                Has completado los 5 niveles de ecuaciones matemáticas. ¡Eres un genio de los números!
+            </p>
+
+            <!-- Tarjeta de Resumen de Puntaje -->
+            <div class="bg-gradient-to-br from-yellow-50 via-amber-50 to-orange-50 border-4 border-yellow-300 rounded-3xl p-6 mb-6 max-w-md mx-auto shadow-md">
+                <div class="text-sm font-extrabold text-amber-700 uppercase tracking-wider mb-1">Tu Puntuación Final</div>
+                <div class="font-playful text-5xl sm:text-6xl font-bold text-amber-500 mb-2">
+                    <span id="final-score">0</span> <span class="text-2xl text-amber-700">/ 500</span>
+                </div>
+                <div id="final-stars" class="text-3xl tracking-widest my-2">⭐⭐⭐⭐⭐</div>
+                <p id="final-message" class="text-amber-900 font-bold text-sm sm:text-base mt-2">
+                    ¡Increíble trabajo! Resolviste todo como un verdadero maestro matemático.
+                </p>
+            </div>
+
+            <!-- Desglose rápido de los 5 ejercicios -->
+            <div class="text-left max-w-md mx-auto mb-8 bg-slate-50 rounded-2xl p-4 border border-slate-200">
+                <h3 class="font-bold text-slate-700 text-sm uppercase mb-3 text-center">Resumen de tus 5 Retos</h3>
+                <ul id="summary-list" class="space-y-2 text-sm">
+                    <!-- Se llena dinámicamente con JS -->
+                </ul>
+            </div>
+
+            <button 
+                onclick="restartGame()" 
+                class="btn-3d bg-gradient-to-r from-pink-500 to-purple-600 hover:from-pink-600 hover:to-purple-700 text-white font-playful text-xl font-bold py-4 px-8 rounded-2xl cursor-pointer inline-flex items-center gap-2">
+                <span>🔄</span>
+                <span>Jugar Otra Vez con Nuevos Números</span>
+            </button>
+        </section>
+
+    </main>
+
+    <footer class="mt-6 text-center text-slate-700/80 text-xs sm:text-sm font-semibold">
+        Diseñado con ❤️ para pequeños grandes matemáticos de 3° de Primaria
+    </footer>
+
+    <script>
+        /**
+         * ESTADO GLOBAL DE LA APLICACIÓN
+         */
+        let playerName = "";
+        let currentExerciseIndex = 0;
+        let score = 0;
+        let soundEnabled = true;
+        let exercises = [];
+        let attemptsCurrent = 0;
+        let exerciseSolved = false;
+        let resultsHistory = [];
+
+        /**
+         * SISTEMA DE SONIDOS SINTETIZADOS CON TONE.JS
+         * No requiere archivos MP3 externos, funciona directo en el navegador.
+         */
+        let synth = null;
+
+        function initAudio() {
+            if (!synth && typeof Tone !== 'undefined') {
+                synth = new Tone.PolySynth(Tone.Synth).toDestination();
+            }
+        }
+
+        function playSound(type) {
+            if (!soundEnabled) return;
+            try {
+                initAudio();
+                if (Tone.context.state !== 'running') {
+                    Tone.start();
+                }
+                const now = Tone.now();
+                if (type === 'click') {
+                    synth.triggerAttackRelease("C5", "16n", now);
+                } else if (type === 'correct') {
+                    synth.triggerAttackRelease("C5", "16n", now);
+                    synth.triggerAttackRelease("E5", "16n", now + 0.1);
+                    synth.triggerAttackRelease("G5", "8n", now + 0.2);
+                } else if (type === 'wrong') {
+                    synth.triggerAttackRelease("E3", "8n", now);
+                    synth.triggerAttackRelease("C3", "4n", now + 0.15);
+                } else if (type === 'win') {
+                    synth.triggerAttackRelease("C5", "16n", now);
+                    synth.triggerAttackRelease("E5", "16n", now + 0.1);
+                    synth.triggerAttackRelease("G5", "16n", now + 0.2);
+                    synth.triggerAttackRelease("C6", "4n", now + 0.3);
+                }
+            } catch (e) {
+                console.warn("Audio no disponible:", e);
+            }
+        }
+
+        function toggleSound() {
+            soundEnabled = !soundEnabled;
+            const btn = document.getElementById('toggle-sound-btn');
+            btn.textContent = soundEnabled ? '🔊' : '🔇';
+        }
+
+        /**
+         * GENERADOR DE 5 EJERCICIOS CON DIFICULTAD PROGRESIVA
+         * Cada ejercicio es adecuado para niños de 3° de primaria (8-9 años).
+         * Nivel 1: Suma simple (X + a = b) con números pequeños hasta 15.
+         * Nivel 2: Resta simple (X - a = b) con números hasta 20.
+         * Nivel 3: Suma con incógnita en segundo lugar o números hasta 35 (a + X = b).
+         * Nivel 4: Multiplicación básica (a · X = b) usando tablas del 2, 3, 4 o 5.
+         * Nivel 5: Ecuación combinada de dos pasos (2X + a = b) ¡El gran reto final!
+         */
+        function generateProgressiveExercises() {
+            // Helper para número aleatorio entre min y max inclusive
+            const rand = (min, max) => Math.floor(Math.random() * (max - min + 1)) + min;
+
+            // --- EJERCICIO 1: Muy Fácil (Suma simple: X + a = b) ---
+            const x1 = rand(3, 9);
+            const a1 = rand(2, 6);
+            const b1 = x1 + a1;
+
+            // --- EJERCICIO 2: Fácil (Resta simple: X - a = b) ---
+            const x2 = rand(8, 16);
+            const a2 = rand(3, 7);
+            const b2 = x2 - a2;
+
+            // --- EJERCICIO 3: Intermedio (Suma con números más grandes: a + X = b) ---
+            const a3 = rand(12, 20);
+            const x3 = rand(6, 15);
+            const b3 = a3 + x3;
+
+            // --- EJERCICIO 4: Avanzado (Multiplicación sencilla: a × X = b) ---
+            const a4 = rand(2, 5); // Tablas del 2 al 5
+            const x4 = rand(3, 8);
+            const b4 = a4 * x4;
+
+            // --- EJERCICIO 5: Experto / Mayor Dificultad (Dos pasos: 2X + a = b) ---
+            const x5 = rand(3, 7);
+            const a5 = rand(2, 6);
+            const b5 = (2 * x5) + a5;
+
+            return [
+                {
+                    level: 1,
+                    difficultyText: "Nivel 1: Muy Fácil 🌱",
+                    badgeColor: "bg-emerald-100 text-emerald-800 border border-emerald-300",
+                    emoji: "🍎",
+                    title: "La Canasta de Manzanas",
+                    story: `Tienes X manzanas en tu canasta. Si pones ${a1} manzanas más, ahora tienes ${b1}. ¿Cuántas había al inicio?`,
+                    equationHTML: `<span class="text-pink-400">X</span> <span class="text-yellow-300">+</span> <span>${a1}</span> <span class="text-cyan-300">=</span> <span>${b1}</span>`,
+                    plainEquation: `X + ${a1} = ${b1}`,
+                    answer: x1,
+                    hint: `Piensa: ¿Qué número sumado con ${a1} da ${b1}? Puedes restar: ${b1} - ${a1}.`
+                },
+                {
+                    level: 2,
+                    difficultyText: "Nivel 2: Fácil 🌿",
+                    badgeColor: "bg-teal-100 text-teal-800 border border-teal-300",
+                    emoji: "🎈",
+                    title: "Globos en el Parque",
+                    story: `Tenías X globos de colores, pero el viento se llevó ${a2} globos. Si te quedaron ${b2}, ¿cuántos tenías antes?`,
+                    equationHTML: `<span class="text-pink-400">X</span> <span class="text-yellow-300">-</span> <span>${a2}</span> <span class="text-cyan-300">=</span> <span>${b2}</span>`,
+                    plainEquation: `X - ${a2} = ${b2}`,
+                    answer: x2,
+                    hint: `Para saber cuántos tenías antes, vuelve a juntar los que quedaron (${b2}) con los que volaron (${a2}): suma ${b2} + ${a2}.`
+                },
+                {
+                    level: 3,
+                    difficultyText: "Nivel 3: Intermedio 🌟",
+                    badgeColor: "bg-amber-100 text-amber-800 border border-amber-300",
+                    emoji: "🦖",
+                    title: "Colección de Dinosaurios",
+                    story: `En tu álbum ya tienes ${a3} estampas de dinosaurios. Hoy pegaste X estampas nuevas y completaste ${b3}. ¿Cuántas pegaste hoy?`,
+                    equationHTML: `<span>${a3}</span> <span class="text-yellow-300">+</span> <span class="text-pink-400">X</span> <span class="text-cyan-300">=</span> <span>${b3}</span>`,
+                    plainEquation: `${a3} + X = ${b3}`,
+                    answer: x3,
+                    hint: `Cuenta cuánto falta para llegar desde ${a3} hasta ${b3}, o calcula ${b3} - ${a3}.`
+                },
+                {
+                    level: 4,
+                    difficultyText: "Nivel 4: Desafío 🔥",
+                    badgeColor: "bg-orange-100 text-orange-800 border border-orange-300",
+                    emoji: "🍪",
+                    title: "Cajas de Galletas",
+                    story: `Compraste ${a4} cajas iguales y cada caja tiene X galletas. Si en total hay ${b4} galletas, ¿cuántas galletas trae cada caja?`,
+                    equationHTML: `<span>${a4}</span> <span class="text-yellow-300">×</span> <span class="text-pink-400">X</span> <span class="text-cyan-300">=</span> <span>${b4}</span>`,
+                    plainEquation: `${a4} × X = ${b4}`,
+                    answer: x4,
+                    hint: `Busca en la tabla del ${a4}: ¿${a4} multiplicado por qué número nos da ${b4}?`
+                },
+                {
+                    level: 5,
+                    difficultyText: "Nivel 5: ¡Gran Reto Maestro! 👑",
+                    badgeColor: "bg-purple-100 text-purple-800 border border-purple-300",
+                    emoji: "🚀",
+                    title: "El Cofre del Tesoro Espacial",
+                    story: `El doble de gemas espaciales (2 veces X) más ${a5} gemas extra suman ${b5} gemas en total. ¿Cuánto vale X?`,
+                    equationHTML: `<span>2</span><span class="text-pink-400">X</span> <span class="text-yellow-300">+</span> <span>${a5}</span> <span class="text-cyan-300">=</span> <span>${b5}</span>`,
+                    plainEquation: `2X + ${a5} = ${b5}`,
+                    answer: x5,
+                    hint: `Paso 1: Quita las ${a5} gemas extra (${b5} - ${a5} = ${b5 - a5}). Paso 2: Divide ese resultado entre 2 para hallar X.`
+                }
+            ];
+        }
+
+        /**
+         * INICIO DEL JUEGO Y VALIDACIÓN DE NOMBRE
+         */
+        function startGame() {
+            const nameInput = document.getElementById('player-name');
+            const nameError = document.getElementById('name-error');
+            const rawName = nameInput.value.trim();
+
+            if (!rawName) {
+                nameError.classList.remove('hidden');
+                nameInput.classList.add('border-rose-500', 'animate-shake');
+                setTimeout(() => nameInput.classList.remove('animate-shake'), 400);
+                nameInput.focus();
+                return;
+            }
+
+            playSound('click');
+            playerName = rawName;
+            nameError.classList.add('hidden');
+
+            // Inicializar variables de partida
+            currentExerciseIndex = 0;
+            score = 0;
+            resultsHistory = [];
+            exercises = generateProgressiveExercises();
+
+            // Actualizar cabecera
+            document.getElementById('display-player-name').textContent = playerName;
+            document.getElementById('score-display').textContent = score;
+
+            // Cambiar pantallas
+            document.getElementById('welcome-screen').classList.add('hidden');
+            document.getElementById('result-screen').classList.add('hidden');
+            document.getElementById('game-header').classList.remove('hidden');
+            document.getElementById('quiz-screen').classList.remove('hidden');
+
+            renderProgressDots();
+            loadExercise();
+        }
+
+        // Permitir presionar Enter en el campo del nombre
+        document.getElementById('player-name').addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') startGame();
+        });
+
+        // Permitir presionar Enter en el campo de respuesta
+        document.getElementById('answer-input').addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') {
+                if (!exerciseSolved) {
+                    checkAnswer();
+                } else {
+                    nextExercise();
+                }
+            }
+        });
+
+        /**
+         * RENDERIZAR BARRA DE PROGRESO DE 5 PASOS
+         */
+        function renderProgressDots() {
+            const container = document.getElementById('progress-dots');
+            container.innerHTML = '';
+            for (let i = 0; i < 5; i++) {
+                const dot = document.createElement('div');
+                dot.className = 'h-3 flex-1 rounded-full transition-all duration-300 ';
+                if (i < currentExerciseIndex) {
+                    dot.className += 'bg-emerald-300 shadow-sm';
+                } else if (i === currentExerciseIndex) {
+                    dot.className += 'bg-yellow-300 scale-105 ring-2 ring-white';
+                } else {
+                    dot.className += 'bg-white/30';
+                }
+                container.appendChild(dot);
+            }
+        }
+
+        /**
+         * CARGAR EL EJERCICIO ACTUAL EN PANTALLA
+         */
+        function loadExercise() {
+            const ex = exercises[currentExerciseIndex];
+            attemptsCurrent = 0;
+            exerciseSolved = false;
+
+            // Actualizar textos y estilos
+            document.getElementById('current-level-num').textContent = ex.level;
+            document.getElementById('attempts-count').textContent = '0';
+
+            const badge = document.getElementById('difficulty-badge');
+            badge.textContent = ex.difficultyText;
+            badge.className = `px-4 py-1.5 rounded-full text-sm font-extrabold tracking-wide shadow-sm ${ex.badgeColor}`;
+
+            document.getElementById('problem-emoji').textContent = ex.emoji;
+            document.getElementById('problem-title').textContent = ex.title;
+            document.getElementById('problem-story').textContent = ex.story;
+            document.getElementById('equation-display').innerHTML = ex.equationHTML;
+            document.getElementById('hint-text').textContent = ex.hint;
+
+            // Resetear controles
+            document.getElementById('hint-box').classList.add('hidden');
+            const feedbackBox = document.getElementById('feedback-box');
+            feedbackBox.classList.add('hidden');
+            feedbackBox.className = 'hidden rounded-2xl p-4 text-center font-bold text-base sm:text-lg mb-4';
+
+            document.getElementById('next-btn-container').classList.add('hidden');
+            
+            const answerInput = document.getElementById('answer-input');
+            answerInput.value = '';
+            answerInput.disabled = false;
+            answerInput.focus();
+
+            const checkBtn = document.getElementById('check-btn');
+            checkBtn.disabled = false;
+            checkBtn.classList.remove('opacity-50', 'cursor-not-allowed');
+
+            renderProgressDots();
+        }
+
+        /**
+         * MOSTRAR U OCULTAR PISTA
+         */
+        function toggleHint() {
+            playSound('click');
+            const hintBox = document.getElementById('hint-box');
+            hintBox.classList.toggle('hidden');
+        }
+
+        /**
+         * COMPROBAR LA RESPUESTA DEL USUARIO
+         */
+        function checkAnswer() {
+            if (exerciseSolved) return;
+
+            const answerInput = document.getElementById('answer-input');
+            const userVal = parseInt(answerInput.value, 10);
+            const feedbackBox = document.getElementById('feedback-box');
+            const ex = exercises[currentExerciseIndex];
+
+            if (isNaN(userVal)) {
+                feedbackBox.textContent = `🤔 ¡Escribe un número para descubrir el valor de X, ${playerName}!`;
+                feedbackBox.className = 'rounded-2xl p-4 text-center font-bold text-base sm:text-lg mb-4 bg-amber-100 text-amber-800 border-2 border-amber-300 animate-shake';
+                answerInput.focus();
+                return;
+            }
+
+            attemptsCurrent++;
+            document.getElementById('attempts-count').textContent = attemptsCurrent;
+
+            if (userVal === ex.answer) {
+                // ¡RESPUESTA CORRECTA!
+                exerciseSolved = true;
+                playSound('correct');
+
+                // Calcular puntos según intentos (100 pts primer intento, 75 segundo, 50 tercero o más)
+                let earnedPoints = 100;
+                if (attemptsCurrent === 2) earnedPoints = 75;
+                else if (attemptsCurrent >= 3) earnedPoints = 50;
+
+                score += earnedPoints;
+                document.getElementById('score-display').textContent = score;
+
+                resultsHistory.push({
+                    level: ex.level,
+                    equation: ex.plainEquation,
+                    answer: ex.answer,
+                    attempts: attemptsCurrent,
+                    points: earnedPoints
+                });
+
+                // Celebración visual
+                feedbackBox.innerHTML = `🎉 ¡Excelente, <strong>${playerName}</strong>! <span class="underline">X = ${ex.answer}</span> es correcto. <br><span class="text-sm font-extrabold">+${earnedPoints} puntos ganados ⭐</span>`;
+                feedbackBox.className = 'rounded-2xl p-4 text-center font-bold text-base sm:text-lg mb-4 bg-emerald-100 text-emerald-800 border-2 border-emerald-400 animate-pop';
+
+                // Deshabilitar entrada y botón comprobar
+                answerInput.disabled = true;
+                const checkBtn = document.getElementById('check-btn');
+                checkBtn.disabled = true;
+                checkBtn.classList.add('opacity-50', 'cursor-not-allowed');
+
+                // Mostrar botón para avanzar
+                const nextContainer = document.getElementById('next-btn-container');
+                const nextBtnText = document.getElementById('next-btn-text');
+                nextBtnText.textContent = currentExerciseIndex < 4 ? 'Siguiente Reto' : '¡Ver mi Premio Final!';
+                nextContainer.classList.remove('hidden');
+
+                // Pequeño confeti en cada acierto
+                if (typeof confetti === 'function') {
+                    confetti({
+                        particleCount: 45,
+                        spread: 60,
+                        origin: { y: 0.7 }
+                    });
+                }
+            } else {
+                // RESPUESTA INCORRECTA - Dar retroalimentación amable
+                playSound('wrong');
+                let clue = userVal < ex.answer 
+                    ? `¡Casi! El número ${userVal} es muy pequeño. Intenta con un número más GRANDE.` 
+                    : `¡Uy! El número ${userVal} se pasó. Intenta con un número más PEQUEÑO.`;
+
+                feedbackBox.innerHTML = `🙈 ¡No te rindas, <strong>${playerName}</strong>! ${clue}`;
+                feedbackBox.className = 'rounded-2xl p-4 text-center font-bold text-base sm:text-lg mb-4 bg-rose-100 text-rose-800 border-2 border-rose-300 animate-shake';
+                
+                // Sugerir abrir la pista automáticamente si lleva 2 fallos
+                if (attemptsCurrent >= 2) {
+                    document.getElementById('hint-box').classList.remove('hidden');
+                }
+
+                answerInput.value = '';
+                answerInput.focus();
+            }
+        }
+
+        /**
+         * AVANZAR AL SIGUIENTE EJERCICIO O MOSTRAR RESULTADOS
+         */
+        function nextExercise() {
+            playSound('click');
+            currentExerciseIndex++;
+
+            if (currentExerciseIndex < exercises.length) {
+                loadExercise();
+            } else {
+                showFinalResults();
+            }
+        }
+
+        /**
+         * PANTALLA FINAL DE CELEBRACIÓN Y RESUMEN
+         */
+        function showFinalResults() {
+            playSound('win');
+
+            document.getElementById('quiz-screen').classList.add('hidden');
+            document.getElementById('game-header').classList.add('hidden');
+            document.getElementById('result-screen').classList.remove('hidden');
+
+            document.getElementById('final-player-name').textContent = playerName;
+            document.getElementById('final-score').textContent = score;
+
+            // Estrellas y mensaje personalizado según puntaje
+            const starsEl = document.getElementById('final-stars');
+            const msgEl = document.getElementById('final-message');
+
+            if (score >= 450) {
+                starsEl.textContent = '⭐⭐⭐⭐⭐';
+                msgEl.textContent = '¡EXTRAORDINARIO! Eres un Súper Maestro de las Ecuaciones.';
+            } else if (score >= 350) {
+                starsEl.textContent = '⭐⭐⭐⭐';
+                msgEl.textContent = '¡MUY BIEN! Tienes una mente matemática brillante.';
+            } else {
+                starsEl.textContent = '⭐⭐⭐';
+                msgEl.textContent = '¡BUEN TRABAJO! Completaste todos los retos sin rendirte.';
+            }
+
+            // Construir lista resumen de los 5 ejercicios
+            const summaryList = document.getElementById('summary-list');
+            summaryList.innerHTML = '';
+            resultsHistory.forEach(item => {
+                const li = document.createElement('li');
+                li.className = 'flex items-center justify-between bg-white px-3 py-2 rounded-xl border border-slate-200 shadow-xs';
+                li.innerHTML = `
+                    <span class="font-bold text-slate-700">Nivel ${item.level}: <span class="text-indigo-600">${item.equation}</span></span>
+                    <span class="font-extrabold text-emerald-600">X = ${item.answer} ✅</span>
+                `;
+                summaryList.appendChild(li);
+            });
+
+            // Gran lluvia de confeti
+            if (typeof confetti === 'function') {
+                confetti({
+                    particleCount: 120,
+                    spread: 90,
+                    origin: { y: 0.6 }
+                });
+            }
+        }
+
+        /**
+         * REINICIAR PARTIDA CON NUEVOS VALORES ALEATORIOS
+         */
+        function restartGame() {
+            playSound('click');
+            currentExerciseIndex = 0;
+            score = 0;
+            resultsHistory = [];
+            exercises = generateProgressiveExercises();
+
+            document.getElementById('score-display').textContent = '0';
+            document.getElementById('result-screen').classList.add('hidden');
+            document.getElementById('game-header').classList.remove('hidden');
+            document.getElementById('quiz-screen').classList.remove('hidden');
+
+            renderProgressDots();
+            loadExercise();
+        }
+    </script>
+</body>
+</html>
